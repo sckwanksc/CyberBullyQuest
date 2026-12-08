@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>螢幕背後 —— 網絡欺凌多視角情境抉擇 RPG（精美立繪版）</title>
+  <style>
+    /* ==========================================
+       動態色彩與視覺主題系統
+       ========================================== */
+    :root {
+      --bg-ambient: radial-gradient(circle at 50% 15%, #1e293b 0%, #0f172a 100%);
+      --body-bg: #0b1120;
+      --card-bg: rgba(30, 41, 59, 0.94);
+      --card-border: #334155;
+      --header-bg: #0f172a;
+      --stage-bg: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.85));
+      --chat-bg: #141f36;
+      --msg-box-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --choice-bg: #1e293b;
+      --choice-border: #334155;
+      --choice-hover-bg: #27354f;
+      --mood-badge-bg: #1e293b;
+      --mood-badge-color: #38bdf8;
+      --stage-highlight: #38bdf8;
+    }
+
+    /* 🌅 向好結局出發：溫暖光明感（日光橙黃、溫潤奶油） */
+    body.mood-bright {
+      --bg-ambient: radial-gradient(circle at 50% 15%, #fffbeb 0%, #fef3c7 40%, #fed7aa 100%);
+      --body-bg: #fde68a;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --card-border: #fcd34d;
+      --header-bg: #ffffff;
+      --stage-bg: linear-gradient(135deg, #fffbeb, #fef3c7);
+      --chat-bg: #fffbf0;
+      --msg-box-bg: #ffffff;
+      --text-main: #292524;
+      --text-muted: #78716c;
+      --accent-glow: rgba(245, 158, 11, 0.25);
+      --choice-bg: #ffffff;
+      --choice-border: #fde047;
+      --choice-hover-bg: #fef9c3;
+      --mood-badge-bg: #fef3c7;
+      --mood-badge-color: #b45309;
+      --stage-highlight: #f59e0b;
+    }
+
+    /* 🌧️ 向壞結局出發：陰冷暗灰、壓抑警示 */
+    body.mood-dark {
+      --bg-ambient: radial-gradient(circle at 50% 30%, #18181b 0%, #09090b 100%);
+      --body-bg: #050507;
+      --card-bg: rgba(20, 20, 24, 0.96);
+      --card-border: #3f3f46;
+      --header-bg: #0d0d11;
+      --stage-bg: linear-gradient(135deg, #18181b, #09090b);
+      --chat-bg: #111116;
+      --msg-box-bg: #18181f;
+      --text-main: #e4e4e7;
+      --text-muted: #71717a;
+      --accent-glow: rgba(239, 68, 68, 0.2);
+      --choice-bg: #18181f;
+      --choice-border: #27272a;
+      --choice-hover-bg: #22222b;
+      --mood-badge-bg: #27272a;
+      --mood-badge-color: #f87171;
+      --stage-highlight: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      transition: background 0.4s ease, border-color 0.4s ease, color 0.3s ease;
+    }
+
+    body {
+      background: var(--bg-ambient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 28px;
+      box-shadow: 0 25px 60px -15px var(--accent-glow), 0 10px 30px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-height: 740px;
+    }
+
+    /* 頂部資訊列 */
+    .game-header {
+      background: var(--header-bg);
+      padding: 16px 24px;
+      border-bottom: 2px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .game-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mood-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: var(--mood-badge-bg);
+      color: var(--mood-badge-color);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-switch-role {
+      background: var(--mood-badge-bg);
+      border: 1.5px solid var(--card-border);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-switch-role:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    .chapter-badge {
+      background: var(--mood-badge-bg);
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      border: 1px solid var(--card-border);
+    }
+
+    /* 數值面板 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: rgba(0, 0, 0, 0.04);
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+    }
+
+    .stat-label-box {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar-bg {
+      height: 8px;
+      background: rgba(120, 120, 120, 0.2);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.5s ease;
+    }
+
+    .fill-red { background: linear-gradient(90deg, #f87171, #ef4444); }
+    .fill-yellow { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+    .fill-green { background: linear-gradient(90deg, #34d399, #10b981); }
+
+    /* 主舞台區塊 */
+    .game-body {
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    /* ==========================================
+       🌟 視覺小說特色：大型角色立繪展演舞台
+       ========================================== */
+    .character-stage {
+      background: var(--stage-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 22px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      position: relative;
+      overflow: hidden;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .character-stage::before {
+      content: "";
+      position: absolute;
+      top: -30px;
+      right: -30px;
+      width: 140px;
+      height: 140px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .stage-portrait-wrapper {
+      width: 130px;
+      height: 130px;
+      flex-shrink: 0;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2.5px solid var(--stage-highlight);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .stage-character-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 1;
+    }
+
+    .stage-header-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stage-char-name {
+      font-size: 1.18rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .stage-emotion-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(120, 120, 120, 0.15);
+      border: 1px solid var(--card-border);
+    }
+
+    .stage-narrative {
+      font-size: 0.94rem;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    /* 角色選單視窗 */
+    .role-select-screen {
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+    }
+
+    .role-hero-banner {
+      width: 100%;
+      max-width: 740px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(245, 158, 11, 0.1));
+      border: 2px dashed var(--card-border);
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .role-card {
+      background: var(--header-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 22px;
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      position: relative;
+    }
+
+    .role-card:hover {
+      transform: translateY(-6px);
+      border-color: #38bdf8;
+      box-shadow: 0 14px 30px -6px rgba(56, 189, 248, 0.35);
+    }
+
+    .avatar-frame-large {
+      width: 110px;
+      height: 110px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.04);
+      border: 2px solid var(--card-border);
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .role-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .role-tagline {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* 模擬通訊群組視窗 */
+    .chat-box {
+      background: var(--chat-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chat-channel-name {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      border-bottom: 1.5px solid var(--card-border);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .msg-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    .msg-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 1.5px solid var(--card-border);
+      background: rgba(0, 0, 0, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .msg-content-box {
+      background: var(--msg-box-bg);
+      padding: 12px 16px;
+      border-radius: 16px;
+      max-width: 84%;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      border: 1.5px solid var(--card-border);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .msg-sender {
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 改圖惡搞卡片 */
+    .chat-meme-preview {
+      background: rgba(0, 0, 0, 0.06);
+      border: 2px dashed #f87171;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .meme-badge {
+      background: #ef4444;
+      color: white;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    /* 玩家決策區塊 */
+    .choices-container {
+      background: var(--header-bg);
+      padding: 18px 24px;
+      border-top: 2px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .choices-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .choice-btn {
+      background: var(--choice-bg);
+      border: 2px solid var(--choice-border);
+      color: var(--text-main);
+      padding: 14px 18px;
+      border-radius: 16px;
+      text-align: left;
+      font-size: 0.96rem;
+      font-weight: 600;
+      line-height: 1.45;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .choice-btn:hover {
+      background: var(--choice-hover-bg);
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+
+    .choice-tag {
+      background: rgba(120, 120, 120, 0.15);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* 結局覆蓋層 */
+    .ending-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      z-index: 100;
+      overflow-y: auto;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .ending-overlay.show {
+      display: flex;
+    }
+
+    .ending-card {
+      background: var(--card-bg);
+      border: 3px solid var(--card-border);
+      border-radius: 28px;
+      padding: 32px 28px;
+      max-width: 680px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .ending-portrait-large {
+      width: 110px;
+      height: 110px;
+      margin: 0 auto 16px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 24px;
+      background: rgba(0, 0, 0, 0.05);
+      border: 2px solid var(--card-border);
+      overflow: hidden;
+    }
+
+    .ending-title {
+      font-size: 1.65rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .ending-sub {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+
+    .ending-review-box {
+      background: var(--header-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px 22px;
+      text-align: left;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: white;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 14px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--header-bg);
+      border: 2px solid var(--card-border);
+      color: var(--text-main);
+      padding: 12px 26px;
+      border-radius: 14px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover, .btn-secondary:hover {
+      transform: translateY(-2px);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 680px) {
+      .roles-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .character-stage { flex-direction: column; text-align: center; }
+      .stage-portrait-wrapper { width: 110px; height: 110px; }
+      .stage-header-row { justify-content: center; }
+      .game-title { font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body class="mood-default">
+
+  <div class="game-wrapper" id="gameWrapper">
+
+    <!-- 頂部導航與數值面板 -->
+    <div class="game-header">
+      <div class="top-meta">
+        <div class="game-title">
+          <span style="font-size: 1.5rem;">📱</span>
+          <span>螢幕背後 · 網絡欺凌多視角 RPG</span>
+        </div>
+
+        <div class="header-actions">
+          <div class="mood-indicator" id="moodIndicator">
+            <span>✨ 局面：平衡觀望</span>
+          </div>
+          <div class="chapter-badge" id="chapterBadge">角色選擇</div>
+          <button class="btn-switch-role" onclick="showRoleSelection()">⇄ 切換視角</button>
+        </div>
+      </div>
+
+      <!-- 數值儀表板 -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-label-box">
+            <span id="statLabel1">指標一</span>
+            <span id="statVal1">50%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-fill fill-red" id="statBar1" style="width: 50%;"></div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label-box">
+            <span id="statLabel2">指標二</span>
+            <span id="statVal2">50%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-fill fill-yellow" id="statBar2" style="width: 50%;"></div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label-box">
+            <span id="statLabel3">指標三</span>
+            <span id="statVal3">50%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-fill fill-green" id="statBar3" style="width: 50%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 遊戲主體視窗 -->
+    <div class="game-body" id="gameBody">
+      <!-- 動態載入角色選單或劇情主線 -->
+    </div>
+
+    <!-- 底部決策選項 -->
+    <div class="choices-container" id="choicesContainer">
+      <div class="choices-title">
+        <span>⚡ 你的決策（每個行動都將改變社交氛圍與劇情結局）：</span>
+      </div>
+      <div id="choicesList" style="display: flex; flex-direction: column; gap: 10px;">
+        <!-- 按鈕動態渲染 -->
+      </div>
+    </div>
+
+    <!-- 結局彈窗 -->
+    <div class="ending-overlay" id="endingOverlay">
+      <div class="ending-card">
+        <div class="ending-portrait-large" id="endingPortraitContainer">
+          <!-- 向量圖標渲染 -->
+        </div>
+        <h2 class="ending-title" id="endingTitle">結局名稱</h2>
+        <p class="ending-sub" id="endingSub">結局副標題</p>
+
+        <div class="ending-review-box">
+          <h4 style="margin-bottom: 8px; color: #f59e0b; font-size: 1.05rem;">💡 德育與法律深度反思解析：</h4>
+          <p id="endingTakeaway">解析文字...</p>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn-primary" onclick="restartCurrentRole()">重玩此角色 ↺</button>
+          <button class="btn-secondary" onclick="showRoleSelection()">體驗其他角色 ⇄</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 🎨 高精細 SVG 角色立繪與情境圖像庫
+    // ==========================================
+    const PORTRAITS = {
+      // 🛡️ 挺身者阿樂：正直自信
+      upstanderNormal: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" fill="#e0f2fe"/>
+          <path d="M20 115 C20 85, 38 80, 60 80 C82 80, 100 85, 100 115 Z" fill="#0284c7"/>
+          <path d="M42 80 L60 98 L78 80 Z" fill="#ffffff" opacity="0.8"/>
+          <rect x="52" y="68" width="16" height="16" fill="#fcd34d" rx="4"/>
+          <ellipse cx="60" cy="52" rx="24" ry="26" fill="#fde68a"/>
+          <!-- 俐落短髮 -->
+          <path d="M34 46 C34 22, 48 18, 60 18 C74 18, 86 24, 86 46 C80 36, 70 38, 60 38 C48 38, 40 42, 34 46 Z" fill="#1e293b"/>
+          <!-- 眼神與神態：清澈堅毅 -->
+          <circle cx="51" cy="52" r="3.2" fill="#0f172a"/>
+          <circle cx="69" cy="52" r="3.2" fill="#0f172a"/>
+          <circle cx="52.5" cy="50.5" r="1.2" fill="#ffffff"/>
+          <circle cx="70.5" cy="50.5" r="1.2" fill="#ffffff"/>
+          <path d="M46 44 L56 46" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M74 44 L64 46" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M53 62 Q60 67 67 62" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <!-- 守護光芒勳章 -->
+          <polygon points="96,25 99,32 106,33 101,38 102,45 96,41 90,45 91,38 86,33 93,32" fill="#f59e0b"/>
+        </svg>
+      `,
+
+      // 💔 受害同學小華：驚恐委屈
+      victimSad: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" fill="#fee2e2"/>
+          <path d="M22 115 C22 90, 38 84, 60 84 C82 84, 98 90, 98 115 Z" fill="#f43f5e"/>
+          <rect x="52" y="70" width="16" height="16" fill="#fed7aa" rx="4"/>
+          <ellipse cx="60" cy="54" rx="24" ry="26" fill="#ffedd5"/>
+          <!-- 劉海微亂 -->
+          <path d="M33 54 C33 26, 44 20, 60 20 C76 20, 87 28, 87 56 C80 42, 68 40, 56 40 C44 40, 38 46, 33 54 Z" fill="#475569"/>
+          <!-- 淚汪汪眼睛與委屈撇嘴 -->
+          <ellipse cx="51" cy="54" rx="3.5" ry="4" fill="#334155"/>
+          <ellipse cx="69" cy="54" rx="3.5" ry="4" fill="#334155"/>
+          <circle cx="52" cy="52" r="1.5" fill="#ffffff"/>
+          <circle cx="70" cy="52" r="1.5" fill="#ffffff"/>
+          <!-- 淚滴 -->
+          <path d="M72 61 C72 64, 69 66, 69 66 C69 66, 66 64, 66 61 C66 59, 69 58, 69 58 C69 58, 72 59, 72 61 Z" fill="#38bdf8"/>
+          <path d="M46 48 L56 45" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M74 48 L64 45" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M52 66 Q60 61 68 66" stroke="#334155" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      `,
+
+      // 💔 受害同學小華：重獲賦權自信
+      victimEmpowered: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" fill="#fef3c7"/>
+          <path d="M22 115 C22 90, 38 84, 60 84 C82 84, 98 90, 98 115 Z" fill="#10b981"/>
+          <rect x="52" y="70" width="16" height="16" fill="#fed7aa" rx="4"/>
+          <ellipse cx="60" cy="54" rx="24" ry="26" fill="#ffedd5"/>
+          <path d="M33 54 C33 26, 44 20, 60 20 C76 20, 87 28, 87 56 C80 42, 68 40, 56 40 C44 40, 38 46, 33 54 Z" fill="#475569"/>
+          <!-- 明亮溫暖的微笑 -->
+          <circle cx="51" cy="53" r="3.5" fill="#0f172a"/>
+          <circle cx="69" cy="53" r="3.5" fill="#0f172a"/>
+          <circle cx="52.5" cy="51" r="1.3" fill="#ffffff"/>
+          <circle cx="70.5" cy="51" r="1.3" fill="#ffffff"/>
+          <path d="M51 63 Q60 70 69 63" stroke="#0f172a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <!-- 萌芽重生標誌 -->
+          <path d="M92 38 C92 28, 102 28, 102 28 C102 28, 102 38, 92 38 Z" fill="#10b981"/>
+        </svg>
+      `,
+
+      // ⚡ 起鬨加害者志豪：得瑟頑皮
+      bullySmug: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" fill="#fef3c7"/>
+          <path d="M20 115 C20 86, 36 82, 60 82 C84 82, 100 86, 100 115 Z" fill="#d97706"/>
+          <rect x="52" y="68" width="16" height="16" fill="#fed7aa" rx="4"/>
+          <ellipse cx="60" cy="52" rx="24" ry="26" fill="#ffedd5"/>
+          <!-- 刺蝟挑染短髮 -->
+          <path d="M30 46 L40 22 L52 30 L62 16 L74 26 L90 42 C82 36, 70 34, 60 34 C44 34, 38 38, 30 46 Z" fill="#b45309"/>
+          <!-- 壞笑表情、單邊挑眉 -->
+          <path d="M44 45 L54 49" stroke="#78350f" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M66 47 L76 43" stroke="#78350f" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="51" cy="53" r="3" fill="#78350f"/>
+          <circle cx="69" cy="53" r="3" fill="#78350f"/>
+          <path d="M51 63 Q62 70 70 60" stroke="#78350f" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+      `,
+
+      // ⚡ 起鬨加害者志豪：驚恐心虛（面臨法律責任）
+      bullyShocked: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" fill="#fee2e2"/>
+          <path d="M20 115 C20 86, 36 82, 60 82 C84 82, 100 86, 100 115 Z" fill="#78350f"/>
+          <rect x="52" y="68" width="16" height="16" fill="#fed7aa" rx="4"/>
+          <ellipse cx="60" cy="52" rx="24" ry="26" fill="#ffedd5"/>
+          <path d="M30 46 L40 22 L52 30 L62 16 L74 26 L90 42 C82 36, 70 34, 60 34 C44 34, 38 38, 30 46 Z" fill="#b45309"/>
+          <!-- 瞳孔放大恐慌表情 -->
+          <circle cx="49" cy="52" r="4.5" fill="#1f2937"/>
+          <circle cx="71" cy="52" r="4.5" fill="#1f2937"/>
+          <circle cx="50" cy="50" r="1.5" fill="#ffffff"/>
+          <circle cx="72" cy="50" r="1.5" fill="#ffffff"/>
+          <!-- 冷汗 -->
+          <path d="M86 48 C86 51, 84 53, 84 53 C84 53, 82 51, 82 48 C82 46, 84 45, 84 45 C84 45, 86 46, 86 48 Z" fill="#38bdf8"/>
+          <ellipse cx="60" cy="67" rx="5" ry="7" fill="#7f1d1d"/>
+        </svg>
+      `,
+
+      // 👩‍🏫 班主任與陳社工：專業、威嚴與溫和
+      teacherProfessional: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" fill="#d1fae5"/>
+          <path d="M22 115 C22 88, 36 82, 60 82 C84 82, 98 88, 98 115 Z" fill="#059669"/>
+          <rect x="52" y="68" width="16" height="16" fill="#fde68a" rx="4"/>
+          <ellipse cx="60" cy="52" rx="23" ry="25" fill="#fef3c7"/>
+          <!-- 盤髮 -->
+          <path d="M36 48 C36 26, 48 20, 60 20 C72 20, 84 26, 84 48 C76 34, 66 34, 60 34 C48 34, 40 40, 36 48 Z" fill="#374151"/>
+          <!-- 黑框眼鏡 -->
+          <rect x="42" y="47" width="14" height="10" rx="3" fill="none" stroke="#1f2937" stroke-width="2.2"/>
+          <rect x="64" y="47" width="14" height="10" rx="3" fill="none" stroke="#1f2937" stroke-width="2.2"/>
+          <line x1="56" y1="52" x2="64" y2="52" stroke="#1f2937" stroke-width="2.2"/>
+          <circle cx="49" cy="52" r="2.2" fill="#1f2937"/>
+          <circle cx="71" cy="52" r="2.2" fill="#1f2937"/>
+          <path d="M52 65 Q60 69 68 65" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      `,
+
+      // 情境卡：惡搞改圖現場
+      illuMemeEvent: `
+        <svg viewBox="0 0 120 100" width="100%" height="100%">
+          <rect x="10" y="10" width="100" height="80" rx="10" fill="#fee2e2" stroke="#f87171" stroke-width="2"/>
+          <circle cx="42" cy="46" r="18" fill="#fda4af"/>
+          <circle cx="36" cy="42" r="3" fill="#881337"/>
+          <circle cx="48" cy="42" r="3" fill="#881337"/>
+          <ellipse cx="42" cy="51" rx="8" ry="5" fill="#f43f5e"/>
+          <circle cx="39" cy="51" r="1.5" fill="#fff"/>
+          <circle cx="45" cy="51" r="1.5" fill="#fff"/>
+          <rect x="68" y="24" width="34" height="12" rx="4" fill="#ef4444"/>
+          <text x="73" y="33" fill="#fff" font-size="8" font-weight="bold">LOL 😂</text>
+          <line x1="68" y1="46" x2="100" y2="46" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+          <line x1="68" y1="56" x2="92" y2="56" stroke="#fca5a5" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      `,
+
+      // 結局徽章：守護與榮耀
+      trophyShield: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <circle cx="60" cy="60" r="54" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/>
+          <path d="M60 26 C42 26, 36 38, 36 54 C36 78, 60 92, 60 92 C60 92, 84 78, 84 54 C84 38, 78 26, 60 26 Z" fill="#0284c7"/>
+          <path d="M48 55 L56 63 L74 45" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `,
+
+      // 結局徽章：警示與悔恨
+      warningGavel: `
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <circle cx="60" cy="60" r="54" fill="#fee2e2" stroke="#dc2626" stroke-width="3"/>
+          <polygon points="60,24 94,84 26,84" fill="#ef4444"/>
+          <line x1="60" y1="44" x2="60" y2="64" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="60" cy="74" r="3.5" fill="#ffffff"/>
+        </svg>
+      `
+    };
+
+    // ==========================================
+    // 遊戲狀態與角色數值設定
+    // ==========================================
+    let currentRole = "UPSTANDER";
+    const roleConfigs = {
+      UPSTANDER: {
+        name: "旁觀挺身者（阿樂）",
+        stat1: { label: "💔 同學受創值", class: "fill-red" },
+        stat2: { label: "🔥 網絡毒化度", class: "fill-yellow" },
+        stat3: { label: "🛡️ 正義勇氣值", class: "fill-green" },
+        defaultStats: [40, 50, 50],
+        startNode: "UP_START"
+      },
+      VICTIM: {
+        name: "受害同學（小華）",
+        stat1: { label: "🌧️ 焦慮抑鬱值", class: "fill-red" },
+        stat2: { label: "🤝 人際信任度", class: "fill-yellow" },
+        stat3: { label: "📢 求助行動力", class: "fill-green" },
+        defaultStats: [70, 30, 20],
+        startNode: "VIC_START"
+      },
+      BULLY: {
+        name: "起鬨發起者（志豪）",
+        stat1: { label: "👑 同儕虛榮度", class: "fill-yellow" },
+        stat2: { label: "⚖️ 法律懲戒風險", class: "fill-red" },
+        stat3: { label: "🕊️ 道德反省力", class: "fill-green" },
+        defaultStats: [75, 45, 15],
+        startNode: "BULLY_START"
+      }
+    };
+
+    let stats = [50, 50, 50];
+
+    // ==========================================
+    // 劇情節點與立繪狀態矩陣
+    // ==========================================
+    const STORY_NODES = {
+      // -------------------------------------------------------
+      // 角色一：旁觀挺身者（阿樂）
+      // -------------------------------------------------------
+      UP_START: {
+        badge: "旁觀者線 · 第一章：深夜群組震動",
+        stagePortrait: "upstanderNormal",
+        stageName: "阿樂（你）",
+        emotion: "猶豫沉思 💬",
+        narrative: "深夜 22:30，班群跳出志豪上傳的『泥坑摔角豬』改圖。你看著螢幕，大家都在傳送笑臉，小華卻遲遲沒有說話……",
+        chat: [
+          { sender: "志豪", role: "bully", text: "大家快睇！今日小華操場跌倒摔個狗吃屎，我幫佢P咗個『泥坑摔角豬』表情包！🤣🤣", isMeme: true },
+          { sender: "阿澤", role: "other", text: "喂咪咁衰啦，好似好痛咁喎 😂" },
+          { sender: "家倫", role: "other", text: "已save！有無人po去跨校IG告密專頁？" }
+        ],
+        choices: [
+          { tag: "選擇 A", text: "【隨波逐流】跟著回傳笑哭表情符號，打字附和：「真係幾好笑喎」", target: "UP_LAUGH" },
+          { tag: "選擇 B", text: "【默不作聲】覺得很過分，但怕引火上身被排擠，已讀不回關機睡覺", target: "UP_IGNORE" },
+          { tag: "選擇 C", text: "【截圖存證】第一時間長按螢幕截下清晰對話與時間戳記，並私訊小華給予關懷", target: "UP_SECRET" },
+          { tag: "選擇 D", text: "【公開制止】直接在群組打字：「大家玩歸玩，拿同學受傷做改圖太過火了，請收手。」", target: "UP_STOP" }
+        ]
+      },
+      UP_LAUGH: {
+        badge: "旁觀者線 · 第二章：推波助瀾",
+        onEnter: () => adjustStats(+25, +30, -30),
+        stagePortrait: "bullySmug",
+        stageName: "志豪",
+        emotion: "得逞囂張 😏",
+        narrative: "有了你的附和，志豪越發得意，甚至威脅小華『開唔起玩笑就退群』。群組氣氛徹底走向毒化……",
+        chat: [
+          { sender: "你 (阿樂)", role: "upstander", text: "真係笑死我 😂😂😂" },
+          { sender: "小華", role: "victim", text: "志豪……請你刪咗張相，我隻腳真係擦傷得好深，而且連隔壁班都看到……" },
+          { sender: "志豪", role: "bully", text: "玩下都唔得？玻璃心到咁，開唔起玩笑就退群啦！" }
+        ],
+        choices: [
+          { tag: "選擇 A1", text: "【雪上加霜】附和志豪：「小華你真係好掃興，玩笑而已何必認真？」", target: "END_UP_ENABLER" },
+          { tag: "選擇 A2", text: "【良心不安】驚覺小華已被逼到崩潰邊緣，立刻收回留言並私訊小華道歉", target: "UP_APOLOGY" }
+        ]
+      },
+      UP_IGNORE: {
+        badge: "旁觀者線 · 第二章：冷漠的代價",
+        onEnter: () => adjustStats(+20, +20, -20),
+        stagePortrait: "victimSad",
+        stageName: "空蕩的課桌椅",
+        emotion: "壓抑沉寂 🌧️",
+        narrative: "你選擇了沉默。翌日清晨，小華的座位空著。匿名校園討論區出現了小華的個人照片與帳號連結，底下一片外貌攻擊……",
+        chat: [
+          { sender: "美美", role: "other", text: "大家有無睇今早Threads同校園討論區？小華被起底了……" },
+          { sender: "家倫", role: "other", text: "聽講班主任剛才好嚴肅咁叫咗志豪去教員室。" }
+        ],
+        choices: [
+          { tag: "選擇 B1", text: "【置身事外】抱著「多一事不如少一事」心態，繼續保持沉默", target: "END_UP_BYSTANDER" },
+          { tag: "選擇 B2", text: "【挺身作證】心感慚愧，趁小息主動到社工室，將昨晚在群組截下的第一手畫面交給社工", target: "UP_REPORT_LATE" }
+        ]
+      },
+      UP_SECRET: {
+        badge: "旁觀者線 · 第二章：私密防線",
+        onEnter: () => adjustStats(-20, -10, +25),
+        stagePortrait: "victimSad",
+        stageName: "小華（私訊對話中）",
+        emotion: "無助顫抖 🥺",
+        narrative: "你第一時間將志豪的發言與時間戳記截圖留存。隨後你打開私訊，小華傳來了無助的字句，雙手正止不住地顫抖……",
+        chat: [
+          { sender: "你 (阿樂)", role: "upstander", text: "小華，你還好嗎？群裡他們太過分了，你千萬別放在心上！" },
+          { sender: "小華", role: "victim", text: "我雙手一直在發抖……眼淚停不下來……我明天不敢回學校了，如果跟老師講，會不會被全班罵是告密者？" }
+        ],
+        choices: [
+          { tag: "選擇 C1", text: "【陪伴與賦權】「別怕！我已把截圖全部留證。明天早會我陪你一起找班主任和社工，這不是告密，這是維護權益！」", target: "END_UP_HERO" },
+          { tag: "選擇 C2", text: "【息事寧人】「你先退出那個群組吧，裝病請假兩天避避風頭，等大家淡忘了就好。」", target: "END_UP_EMPATHY" }
+        ]
+      },
+      UP_STOP: {
+        badge: "旁觀者線 · 第二章：正義的發聲",
+        onEnter: () => adjustStats(-15, -25, +35),
+        stagePortrait: "upstanderNormal",
+        stageName: "阿樂（你）",
+        emotion: "堅定理智 🛡️",
+        narrative: "你的訊息讓原本鬧哄哄的群組瞬間安靜。志豪面子掛不住，開始轉移焦點向你展開挑釁……",
+        chat: [
+          { sender: "你 (阿樂)", role: "upstander", text: "大家玩歸玩，拿同學受傷做改圖太過火了，請收手。" },
+          { sender: "志豪", role: "bully", text: "哇，正義魔人出現！開個玩笑啫，你咁認真做咩？" },
+          { sender: "美美", role: "other", text: "其實我都覺得過火咗……換著係自己被P圖都唔開心。" }
+        ],
+        choices: [
+          { tag: "選擇 D1", text: "【堅持法理原則】「未經同意散布醜化圖片已涉及侵犯隱私與騷擾。志豪請收回圖片並向小華道歉，否則我會交由校方處理。」", target: "END_UP_HERO" },
+          { tag: "選擇 D2", text: "【粗口對罵】被志豪激怒，在群組用不堪入目的粗言穢語跟他激烈對轟", target: "END_UP_FLAME" }
+        ]
+      },
+      UP_APOLOGY: {
+        badge: "旁觀者線 · 第三章：及時挽救",
+        stagePortrait: "victimEmpowered",
+        stageName: "小華",
+        emotion: "釋懷感謝 🌱",
+        narrative: "小華感受到你的真誠歉意，情緒逐漸平復。你決定陪同小華將前因後果報告給社工，阻止了惡意持續擴散。",
+        chat: [
+          { sender: "小華", role: "victim", text: "謝謝你願意收回剛才的嘲笑……你能夠理解我的痛苦，真的讓我覺得好過了一點。" }
+        ],
+        choices: [
+          { tag: "結算", text: "【查看事件結局】", target: "END_UP_REMEDY" }
+        ]
+      },
+      UP_REPORT_LATE: {
+        badge: "旁觀者線 · 第三章：打破沉默",
+        stagePortrait: "teacherProfessional",
+        stageName: "陳社工",
+        emotion: "讚許肯定 🤝",
+        narrative: "陳社工感謝你提供的群組原始截圖，這成為還原真相的重要佐證，校方迅速啟動危機處理機制。",
+        chat: [
+          { sender: "陳社工", role: "teacher", text: "阿樂同學，謝謝你的正義感。許多網絡欺凌正是因為無人敢發聲才演變成悲劇，你的證詞非常關鍵。" }
+        ],
+        choices: [
+          { tag: "結算", text: "【查看事件走向】", target: "END_UP_REMEDY" }
+        ]
+      },
+
+      // -------------------------------------------------------
+      // 角色二：網絡受害者（小華）
+      // -------------------------------------------------------
+      VIC_START: {
+        badge: "受害者線 · 第一章：墜入噩夢",
+        stagePortrait: "victimSad",
+        stageName: "小華（你）",
+        emotion: "極度震驚恐慌 💔",
+        narrative: "運動會跑接力賽時膝蓋擦破重重摔倒。深夜你的手機通知狂響，打開一看，班群裡全是你被合成的四腳朝天豬頭表情包……",
+        chat: [
+          { sender: "志豪", role: "bully", text: "『泥坑摔角豬』登場！哈哈哈哈！", isMeme: true },
+          { sender: "群組訊息", role: "other", text: "家倫、阿澤 等 6 人傳送了 😂 表情" }
+        ],
+        choices: [
+          { tag: "選擇 A", text: "【強忍吞聲】自尊心受挫極度自卑，認為「只要我不回應，大家笑完就過去了」", target: "VIC_SILENT" },
+          { tag: "選擇 B", text: "【公開哀求】在群組打字：「求求你們別再傳了，我真的受傷很痛，快點刪除吧……」", target: "VIC_BEG" },
+          { tag: "選擇 C", text: "【沉著存證求助】雖然手在發抖，但立刻長按截圖所有訊息與帳號，並將事情告訴媽媽與班主任", target: "VIC_REPORT_ADULT" },
+          { tag: "選擇 D", text: "【憤怒報復】氣急攻心，決定用分身帳號發布志豪以前考試作弊的照片進行互撕起底", target: "VIC_REVENGE" }
+        ]
+      },
+      VIC_SILENT: {
+        badge: "受害者線 · 第二章：深淵蔓延",
+        onEnter: () => adjustStats(+20, -20, -10),
+        stagePortrait: "victimSad",
+        stageName: "小華（你）",
+        emotion: "孤立無援 🌧️",
+        narrative: "你的沉默沒有換來平靜。志豪以為你默許了，隔天甚至把圖片印成黑白紙張貼在班級黑板角落。走廊上同學對你指指點點……",
+        chat: [
+          { sender: "內心獨白", role: "victim", text: "（心跳得好快，肚子好痛……學校好可怕，我根本無法專心上課，我好想人間蒸發……）" }
+        ],
+        choices: [
+          { tag: "選擇 A1", text: "【自我封閉】藉故發燒把自己反鎖在房間拒絕上學，退出了所有社交平台", target: "END_VIC_DEPRESSION" },
+          { tag: "選擇 A2", text: "【最後的求助】在即將崩潰前，主動敲開了學校駐校社工室的門", target: "VIC_COUNSELOR" }
+        ]
+      },
+      VIC_BEG: {
+        badge: "受害者線 · 第二章：二次傷害",
+        onEnter: () => adjustStats(+15, -15, +10),
+        stagePortrait: "upstanderNormal",
+        stageName: "阿樂（私聊守護）",
+        emotion: "溫暖伸出援手 ☀️",
+        narrative: "你的哀求換來的卻是志豪的冷嘲熱諷。然而此時，同班的阿樂突然傳來了私訊……",
+        chat: [
+          { sender: "阿樂", role: "upstander", text: "小華，你唔好唔開心！志豪佢地好過份，我已經幫你截好圖，聽日我陪你去搵陳社工！" }
+        ],
+        choices: [
+          { tag: "選擇 B1", text: "【接受支援】「謝謝你阿樂……我一個人真的很害怕，明天請你陪我一起找社工處理。」", target: "END_VIC_REBORN" },
+          { tag: "選擇 B2", text: "【退縮拒絕】「還是算了吧，如果告訴社工，大家只會覺得我是打小報告的麻煩精……」", target: "END_VIC_DEPRESSION" }
+        ]
+      },
+      VIC_REPORT_ADULT: {
+        badge: "受害者線 · 第二章：破曉的光芒",
+        onEnter: () => adjustStats(-30, +30, +40),
+        stagePortrait: "teacherProfessional",
+        stageName: "黃老師 (班主任)",
+        emotion: "嚴正守護 🛡️",
+        narrative: "你深呼吸，把所有群組截圖傳給了媽媽與班主任黃老師。黃老師在 10 分鐘內立即致電安撫你，並嚴肅要求志豪立刻刪文停火。",
+        chat: [
+          { sender: "黃老師 (班主任)", role: "teacher", text: "小華，你做得非常好！第一時間截圖存證是完全正確的。你沒有做錯任何事，老師與學校會成為你的後盾，明天早會我會親自嚴肅處理這件事。" }
+        ],
+        choices: [
+          { tag: "結算", text: "【查看勇敢面對的結果】", target: "END_VIC_REBORN" }
+        ]
+      },
+      VIC_REVENGE: {
+        badge: "受害者線 · 第二章：報復的火焰",
+        onEnter: () => adjustStats(+30, -30, -10),
+        stagePortrait: "teacherProfessional",
+        stageName: "訓導主任",
+        emotion: "嚴肅斥責 ⚖️",
+        narrative: "你以牙還牙發布了志豪作弊的照片，論壇演變成兩派同學互相起底、公布電話住址的泥潭。雙方家長全被傳召到校……",
+        chat: [
+          { sender: "訓導主任", role: "teacher", text: "網絡不是法外之地！未經授權在公開論壇發布他人資料起底，雙方都已違反校規與私隱條例，全部記缺點處理！" }
+        ],
+        choices: [
+          { tag: "結算", text: "【查看兩敗俱傷的代價】", target: "END_VIC_REVENGE_TRAP" }
+        ]
+      },
+      VIC_COUNSELOR: {
+        badge: "受害者線 · 第三章：尋回安全感",
+        stagePortrait: "victimEmpowered",
+        stageName: "小華（重生）",
+        emotion: "放下重擔 🌿",
+        narrative: "社工溫柔地聆聽了你的委屈，並協同訓導組保護你的隱私，協助你在安全的環境下重建校園人際關係。",
+        choices: [
+          { tag: "結算", text: "【查看事件走向】", target: "END_VIC_REBORN" }
+        ]
+      },
+
+      // -------------------------------------------------------
+      // 角色三：施暴加害者（志豪）
+      // -------------------------------------------------------
+      BULLY_START: {
+        badge: "加害者線 · 第一章：無知的狂歡",
+        stagePortrait: "bullySmug",
+        stageName: "志豪（你）",
+        emotion: "沾沾自喜 👑",
+        narrative: "晚上你在床上滑手機，想起下午運動會小華跌倒的模樣。你花了 5 分鐘用修圖 App 做了張惡搞豬頭圖發到班群，看著飆升的笑臉符號，你心裡充滿了虛榮感……",
+        chat: [
+          { sender: "你 (志豪)", role: "bully", text: "大家睇下張圖！摔角小豬！哈哈哈哈！", isMeme: true },
+          { sender: "家倫", role: "other", text: "笑死！好有創意，快放上去 Threads 騙讚！" }
+        ],
+        choices: [
+          { tag: "選擇 A", text: "【擴大炒作】趁熱度高，立刻將改圖與小華的 IG 帳號發布在公開 Threads 貼文：「求轉發！今日操場奇觀」", target: "BULLY_DOX" },
+          { tag: "選擇 B", text: "【無視抗議】當小華在群組說自己受傷很痛要求刪除時，你打字回嗆：「玩下啫，玻璃心到咁！」", target: "BULLY_DEFEND" },
+          { tag: "選擇 C", text: "【良心反省】看見小華說很痛苦，阿樂也在群內發聲制止，你心中閃過一絲不安與羞愧", target: "BULLY_REFLECT" }
+        ]
+      },
+      BULLY_DOX: {
+        badge: "加害者線 · 第二章：失控的起底罪責",
+        onEnter: () => adjustStats(+20, +45, -30),
+        stagePortrait: "bullyShocked",
+        stageName: "志豪（你）",
+        emotion: "冷汗直流 ⚠️",
+        narrative: "你的貼文在公開社群引來數百次轉發。小華家長正式向香港個人資料私隱專員公署（PCPD）投訴你涉及刑事「起底」罪行……",
+        chat: [
+          { sender: "私隱專員公署/警方提示", role: "teacher", text: "警告：任何人在未經資料當事人同意下披露其個人資料，並意圖造成心理或財產傷害，即屬違法，最高可處罰款 100 萬港元及監禁 5 年。" }
+        ],
+        choices: [
+          { tag: "選擇 A1", text: "【自欺欺人】心存僥倖，以為「未成年人網上玩玩警察不會抓」，繼續拒絕刪文", target: "END_BULLY_ARREST" },
+          { tag: "選擇 A2", text: "【驚慌失措】意識到觸犯刑事法網，嚇得雙手發抖，立刻刪除所有貼文並向家長坦白", target: "END_BULLY_LEGAL_SHOCK" }
+        ]
+      },
+      BULLY_DEFEND: {
+        badge: "加害者線 · 第二章：眾叛親離",
+        onEnter: () => adjustStats(+10, +20, -10),
+        stagePortrait: "teacherProfessional",
+        stageName: "黃老師 (班主任)",
+        emotion: "嚴肅查辦 📄",
+        narrative: "你強詞奪理說只是開玩笑，但班主任隔天直接將你帶到校務處。全班同學看到小華哭腫的眼睛，開始覺得你刻薄無情，連起鬨的朋友也躲著你……",
+        chat: [
+          { sender: "黃老師 (班主任)", role: "teacher", text: "志豪，這不是開玩笑，你的行為已經造成他人實質身心傷害。學校將依校規嚴厲處分，並通知家長召開專案輔導會議！" }
+        ],
+        choices: [
+          { tag: "結算", text: "【承擔校規處分】", target: "END_BULLY_ISOLATED" }
+        ]
+      },
+      BULLY_REFLECT: {
+        badge: "加害者線 · 第二章：及時勒馬的勇氣",
+        onEnter: () => adjustStats(-30, -35, +50),
+        stagePortrait: "upstanderNormal",
+        stageName: "群組和解氛圍",
+        emotion: "真誠道歉 🕊️",
+        narrative: "你看著螢幕，設身處地想像：如果是自己摔倒受傷還被全班嘲弄，心裡該有多難受？你按下了【收回訊息】，並在群組認真道歉。",
+        chat: [
+          { sender: "你 (志豪)", role: "bully", text: "對不起大家，剛才是我太幼稚、太不知分寸了。小華對不起，我不應該拿你的受傷開玩笑，我已經把圖片刪除了，請大家也不要轉發。" },
+          { sender: "阿樂", role: "upstander", text: "志豪，願意認錯收手值得尊重，大家以後在網上都謹慎一點吧！" }
+        ],
+        choices: [
+          { tag: "結算", text: "【查看改過自新的轉機】", target: "END_BULLY_REDEMPTION" }
+        ]
+      },
+
+      // -------------------------------------------------------
+      // 結局節點
+      // -------------------------------------------------------
+      END_UP_HERO: {
+        isEnding: true,
+        mood: "bright",
+        portraitSvg: "trophyShield",
+        title: "結局：【暖陽守護者（Active Upstander）】",
+        sub: "旁觀者線 · 正義勇氣滿分 · 成功阻斷傷害",
+        takeaway: "你展現了最高標準的數位公民素養！你沒有以暴制暴對罵，而是冷靜**截圖留證、私下賦權陪伴、引導向信任師長通報**。在你的勇氣感染下，全班打破了『旁觀者冷漠』，促成師生建立健全的班級網絡社交公約。小華重拾校園生活，你成為了扭轉校園氛圍的關鍵英雄！"
+      },
+      END_UP_EMPATHY: {
+        isEnding: true,
+        mood: "bright",
+        portraitSvg: "trophyShield",
+        title: "結局：【溫暖的避風港（Silent Empathy）】",
+        sub: "旁觀者線 · 受創度受控 · 毒化未解",
+        takeaway: "你的私下關懷是一場及時雨，穩住了小華瀕臨崩潰的情緒。然而因為欠缺師長的正式介入，改圖仍在私下小圈子暗中流傳。這提醒我們：**同理心是寶貴的第一步，但必須結合『存證與求助』行動，才能徹底撲滅霸凌火苗**。"
+      },
+      END_UP_BYSTANDER: {
+        isEnding: true,
+        mood: "dark",
+        portraitSvg: "warningGavel",
+        title: "結局：【沉默的共犯（Bystander Effect）】",
+        sub: "旁觀者線 · 受害者重創 · 留下深遠愧疚",
+        takeaway: "愛因斯坦曾說：『世界不會被作惡者毀滅，而是被冷眼旁觀的人毀滅。』當沒有任何人發聲時，施暴者會將沉默當成鼓勵。小華最終休學了兩週，全班陷入互不信任的陰霾。**面對網絡欺凌，不表態往往就是默許**。"
+      },
+      END_UP_ENABLER: {
+        isEnding: true,
+        mood: "dark",
+        portraitSvg: "warningGavel",
+        title: "結局：【雪崩中的雪花（The Enabler）】",
+        sub: "旁觀者線 · 淪為幫兇 · 面臨紀律處分",
+        takeaway: "『雪崩時，沒有一片雪花覺得自己有責任。』你跟風起鬨的貼圖，成為壓垮小華的最後一根稻草。小華家長報警並向私隱專員公署投訴，全案升級為嚴肅的調查，所有起鬨者均記缺點處分。在網絡世界，**從來沒有所謂『純粹好玩』的傷害**。"
+      },
+      END_UP_FLAME: {
+        isEnding: true,
+        mood: "dark",
+        portraitSvg: "warningGavel",
+        title: "結局：【雙輸的網絡罵戰（Flaming Trap）】",
+        sub: "旁觀者線 · 焦點失焦 · 兩敗俱傷",
+        takeaway: "你的出發點源於正義，但選擇了『公然用粗言對罵』，反而讓原本的欺凌事件變質為雙方違規的群體衝突。黃金應對法則告訴我們：**保持冷靜理性、絕不回罵、截圖存證、向成人舉報**，切勿讓自己也淪為語言暴力的加害者。"
+      },
+      END_UP_REMEDY: {
+        isEnding: true,
+        mood: "bright",
+        portraitSvg: "trophyShield",
+        title: "結局：【亡羊補牢的轉機（Remedy in Time）】",
+        sub: "旁觀者線 · 及時止損 · 勇氣覺醒",
+        takeaway: "雖然一開始你曾猶豫不決，但你最終克服了恐懼向社工通報。你的證詞成為還原事實、化解欺凌的關鍵鑰匙。**任何時候只要願意邁出求助的一步，都永遠不會太遲！**"
+      },
+
+      END_VIC_REBORN: {
+        isEnding: true,
+        mood: "bright",
+        portraitSvg: "trophyShield",
+        title: "結局：【破繭重生（Empowered Survivor）】",
+        sub: "受害者線 · 行動力滿分 · 獲得全方位支持",
+        takeaway: "面對突如其來的惡意，你克制住羞恥感與退縮，做出了最正確的自衛抉擇——**截圖存證，並勇敢向家長與師長求助**！學校與社工及時為你築起了安全網，懲治了加害者。你用親身經歷證明：**受到欺凌不是你的錯，主動求助是強者展現的勇氣！**"
+      },
+      END_VIC_DEPRESSION: {
+        isEnding: true,
+        mood: "dark",
+        portraitSvg: "warningGavel",
+        title: "結局：【受傷的隱居者（Isolated Retreat）】",
+        sub: "受害者線 · 陷入孤立 · 心理留下疤痕",
+        takeaway: "你選擇把所有痛苦吞進肚子裡，卻讓誤解與孤獨將自己吞噬。請永遠記住：校園社工、心理熱線、父母都是隨時可以接住你的安全氣囊。**在受傷時，不要用他人的錯誤來懲罰自己**。"
+      },
+      END_VIC_REVENGE_TRAP: {
+        isEnding: true,
+        mood: "dark",
+        portraitSvg: "warningGavel",
+        title: "結局：【互撕的深淵（The Revenge Trap）】",
+        sub: "受害者線 · 以暴制暴 · 模糊正義焦點",
+        takeaway: "以牙還牙的起底報復，讓你從原本清白無辜的受害者，在法律與校規層面也變成了違規的起底者。面對侵害，**法理與制度才是保護自己的最強護盾，切勿將自己降格至施暴者的泥潭**。"
+      },
+
+      END_BULLY_REDEMPTION: {
+        isEnding: true,
+        mood: "bright",
+        portraitSvg: "trophyShield",
+        title: "結局：【勇於承擔的覺醒（Brave Redemption）】",
+        sub: "加害者線 · 破除虛榮 · 找回同理本心",
+        takeaway: "及時收回傷害並公開道歉，需要比惡搞改圖大百倍的道德勇氣！你學到了人生寶貴的一課：**人際關係的幽默絕不能建立在踐踏他人尊嚴與痛處之上**。你的及時收手避免了一場可能的法律與校園悲劇。"
+      },
+      END_BULLY_ARREST: {
+        isEnding: true,
+        mood: "dark",
+        portraitSvg: "warningGavel",
+        title: "結局：【觸犯法網的沉痛代價（Criminal Record）】",
+        sub: "加害者線 · 起底條例制裁 · 抱憾終生",
+        takeaway: "根據香港《個人資料（私隱）條例》，未經同意披露他人個人資料意圖造成傷害，即屬嚴重的刑事罪行！你因涉嫌起底被警方執法調查，面臨留有少年刑事案底的危機。**虛擬網絡的世界，背負著真實世界的法律責任！**"
+      },
+      END_BULLY_ISOLATED: {
+        isEnding: true,
+        mood: "dark",
+        portraitSvg: "warningGavel",
+        title: "結局：【眾叛親離的孤家寡人（The Empty Bully）】",
+        sub: "加害者線 · 記過處分 · 失去朋友信任",
+        takeaway: "你以為用低級趣味能贏得群體的追捧，最終換來的卻是校規大過處分與同儕的敬而遠之。真正的幽默令人如沐春風，而以欺凌取樂只會證明自己內心的空虛與懦弱。"
+      },
+      END_BULLY_LEGAL_SHOCK: {
+        isEnding: true,
+        mood: "bright",
+        portraitSvg: "trophyShield",
+        title: "結局：【驚魂未定的警鐘（Close Call Warning）】",
+        sub: "加害者線 · 家長學校介入 · 深刻反省",
+        takeaway: "在法律的嚴肅威懾下，你終於驚醒刪文。雖然在各方調解下免於起訴，但你與父母在校方與受害者面前深深鞠躬道歉。這記警鐘讓你真正明白：**螢幕背後敲下的每一個字，都是沉甸甸的責任**。"
+      }
+    };
+
+    // DOM 元素快取
+    const chapterBadgeEl = document.getElementById("chapterBadge");
+    const moodIndicatorEl = document.getElementById("moodIndicator");
+    const statLabel1El = document.getElementById("statLabel1");
+    const statLabel2El = document.getElementById("statLabel2");
+    const statLabel3El = document.getElementById("statLabel3");
+    const statVal1El = document.getElementById("statVal1");
+    const statVal2El = document.getElementById("statVal2");
+    const statVal3El = document.getElementById("statVal3");
+    const statBar1El = document.getElementById("statBar1");
+    const statBar2El = document.getElementById("statBar2");
+    const statBar3El = document.getElementById("statBar3");
+
+    const gameBodyEl = document.getElementById("gameBody");
+    const choicesContainerEl = document.getElementById("choicesContainer");
+    const choicesListEl = document.getElementById("choicesList");
+
+    const endingOverlayEl = document.getElementById("endingOverlay");
+    const endingPortraitContainer = document.getElementById("endingPortraitContainer");
+    const endingTitleEl = document.getElementById("endingTitle");
+    const endingSubEl = document.getElementById("endingSub");
+    const endingTakeawayEl = document.getElementById("endingTakeaway");
+
+    // ==========================================
+    // 動態氛圍色調計算
+    // ==========================================
+    function calculateAndApplyMood() {
+      let isGoodTrend = false;
+      let isBadTrend = false;
+
+      if (currentRole === "UPSTANDER") {
+        if (stats[2] >= 65 || (stats[0] <= 35 && stats[1] <= 45)) isGoodTrend = true;
+        if (stats[2] <= 35 || stats[1] >= 65 || stats[0] >= 65) isBadTrend = true;
+      } else if (currentRole === "VICTIM") {
+        if (stats[2] >= 50 && stats[1] >= 40) isGoodTrend = true;
+        if (stats[0] >= 75 && stats[2] <= 25) isBadTrend = true;
+      } else if (currentRole === "BULLY") {
+        if (stats[2] >= 50 && stats[1] <= 45) isGoodTrend = true;
+        if (stats[1] >= 65) isBadTrend = true;
+      }
+
+      document.body.classList.remove("mood-bright", "mood-dark");
+
+      if (isGoodTrend && !isBadTrend) {
+        document.body.classList.add("mood-bright");
+        moodIndicatorEl.innerHTML = "<span>☀️ 氛圍：曙光初現（朝向正向支持）</span>";
+      } else if (isBadTrend) {
+        document.body.classList.add("mood-dark");
+        moodIndicatorEl.innerHTML = "<span>🌧️ 氛圍：烏雲密布（局勢逐漸惡化）</span>";
+      } else {
+        moodIndicatorEl.innerHTML = "<span>⚖️ 氛圍：暗潮洶湧（局勢平衡）</span>";
+      }
+    }
+
+    function adjustStats(d1, d2, d3) {
+      stats[0] = Math.min(100, Math.max(0, stats[0] + d1));
+      stats[1] = Math.min(100, Math.max(0, stats[1] + d2));
+      stats[2] = Math.min(100, Math.max(0, stats[2] + d3));
+      updateStatsUI();
+      calculateAndApplyMood();
+    }
+
+    function updateStatsUI() {
+      statVal1El.innerText = `${stats[0]}%`;
+      statBar1El.style.width = `${stats[0]}%`;
+
+      statVal2El.innerText = `${stats[1]}%`;
+      statBar2El.style.width = `${stats[1]}%`;
+
+      statVal3El.innerText = `${stats[2]}%`;
+      statBar3El.style.width = `${stats[2]}%`;
+    }
+
+    // 顯示角色選擇頁面
+    function showRoleSelection() {
+      endingOverlayEl.classList.remove("show");
+      document.body.classList.remove("mood-bright", "mood-dark");
+      chapterBadgeEl.innerText = "角色選擇";
+      moodIndicatorEl.innerHTML = "<span>🎭 選擇視角</span>";
+      choicesContainerEl.style.display = "none";
+
+      const html = `
+        <div class="role-select-screen">
+          <div class="role-hero-banner">
+            <h2 style="font-size: 1.55rem; font-weight: 900;">選擇你的沉浸體驗角色</h2>
+            <p style="font-size: 0.95rem; color: var(--text-muted); max-width: 620px; line-height: 1.6;">
+              在同一場「惡搞改圖圍攻事件」中切換三大核心身分，親身體驗每一次點贊、沉默、私訊支持或求助，對當事人與班級氛圍所造成的深遠影響。
+            </p>
+          </div>
+
+          <div class="roles-grid">
+            <!-- 角色 1: 旁觀者 -->
+            <div class="role-card" onclick="startRole('UPSTANDER')">
+              <div class="avatar-frame-large">${PORTRAITS.upstanderNormal}</div>
+              <div class="role-name">旁觀挺身者 · 阿樂</div>
+              <span style="background:rgba(56, 189, 248, 0.15); color:#0284c7; padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:800;">正義與同儕抉擇</span>
+              <p class="role-tagline">深夜目睹班群改圖圍攻，面對「多一事不如少一事」的集體冷漠，該挺身而出還是沉默自保？</p>
+            </div>
+
+            <!-- 角色 2: 受害者 -->
+            <div class="role-card" onclick="startRole('VICTIM')">
+              <div class="avatar-frame-large">${PORTRAITS.victimSad}</div>
+              <div class="role-name">受害同學 · 小華</div>
+              <span style="background:rgba(244, 63, 94, 0.15); color:#e11d48; padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:800;">創傷與自救考驗</span>
+              <p class="role-tagline">操場受傷卻被做成全校瘋傳的表情包。在無助、羞恥與孤立中，如何勇敢存證並尋求生機？</p>
+            </div>
+
+            <!-- 角色 3: 加害者 -->
+            <div class="role-card" onclick="startRole('BULLY')">
+              <div class="avatar-frame-large">${PORTRAITS.bullySmug}</div>
+              <div class="role-name">起鬨發起者 · 志豪</div>
+              <span style="background:rgba(245, 158, 11, 0.15); color:#d97706; padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:800;">玩笑與法律界限</span>
+              <p class="role-tagline">「玩下啫，使唔使咁認真？」在起鬨帶來的虛榮感與可能觸犯起底罪責的邊緣，能否及時勒馬？</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      gameBodyEl.innerHTML = html;
+    }
+
+    // 啟動角色
+    function startRole(roleKey) {
+      currentRole = roleKey;
+      const cfg = roleConfigs[roleKey];
+      stats = [...cfg.defaultStats];
+
+      statLabel1El.innerText = cfg.stat1.label;
+      statLabel2El.innerText = cfg.stat2.label;
+      statLabel3El.innerText = cfg.stat3.label;
+
+      statBar1El.className = `progress-fill ${cfg.stat1.class}`;
+      statBar2El.className = `progress-fill ${cfg.stat2.class}`;
+      statBar3El.className = `progress-fill ${cfg.stat3.class}`;
+
+      updateStatsUI();
+      calculateAndApplyMood();
+      choicesContainerEl.style.display = "flex";
+      loadNode(cfg.startNode);
+    }
+
+    // 載入劇情節點
+    function loadNode(nodeKey) {
+      const node = STORY_NODES[nodeKey];
+      if (!node) return;
+
+      if (node.onEnter) {
+        node.onEnter();
+      }
+
+      if (node.isEnding) {
+        showEndingScreen(node);
+        return;
+      }
+
+      chapterBadgeEl.innerText = node.badge;
+
+      let html = "";
+
+      // 🌟 1. 大型角色立繪展演舞台
+      const portraitSvg = PORTRAITS[node.stagePortrait] || PORTRAITS.upstanderNormal;
+      html += `
+        <div class="character-stage">
+          <div class="stage-portrait-wrapper">
+            ${portraitSvg}
+          </div>
+          <div class="stage-character-info">
+            <div class="stage-header-row">
+              <span class="stage-char-name">${node.stageName}</span>
+              <span class="stage-emotion-badge">狀態：${node.emotion}</span>
+            </div>
+            <div class="stage-narrative">
+              ${node.narrative}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 💬 2. 模擬通訊群組視窗
+      if (node.chat && node.chat.length > 0) {
+        html += `
+          <div class="chat-box">
+            <div class="chat-channel-name">
+              <span>💬 「中二瘋狂日常」群組對話視窗</span>
+              <span>🟢 在線 35 人</span>
+            </div>
+        `;
+
+        node.chat.forEach(msg => {
+          let avatarSvg = PORTRAITS.upstanderNormal;
+          let senderColor = "#94a3b8";
+
+          if (msg.role === "bully") {
+            avatarSvg = PORTRAITS.bullySmug;
+            senderColor = "#f59e0b";
+          } else if (msg.role === "victim") {
+            avatarSvg = PORTRAITS.victimSad;
+            senderColor = "#f87171";
+          } else if (msg.role === "upstander") {
+            avatarSvg = PORTRAITS.upstanderNormal;
+            senderColor = "#38bdf8";
+          } else if (msg.role === "teacher") {
+            avatarSvg = PORTRAITS.teacherProfessional;
+            senderColor = "#10b981";
+          }
+
+          html += `
+            <div class="msg-item">
+              <div class="msg-avatar">${avatarSvg}</div>
+              <div class="msg-content-box">
+                <div class="msg-sender" style="color: ${senderColor};">
+                  <span>${msg.sender}</span>
+                </div>
+                <div>${msg.text}</div>
+                ${msg.isMeme ? `
+                  <div class="chat-meme-preview">
+                    <div style="width: 50px; height: 42px;">${PORTRAITS.illuMemeEvent}</div>
+                    <div>
+                      <span class="meme-badge">改圖附件</span>
+                      <div style="font-size: 0.82rem; font-weight: 700; margin-top: 2px;">小華摔泥坑合成表情包.jpg</div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      }
+
+      gameBodyEl.innerHTML = html;
+      gameBodyEl.scrollTop = 0;
+
+      // 渲染決策選項
+      choicesListEl.innerHTML = "";
+      if (node.choices && node.choices.length > 0) {
+        node.choices.forEach(ch => {
+          const btn = document.createElement("button");
+          btn.className = "choice-btn";
+          btn.innerHTML = `
+            <span class="choice-tag">${ch.tag}</span>
+            <span>${ch.text}</span>
+          `;
+          btn.onclick = () => loadNode(ch.target);
+          choicesListEl.appendChild(btn);
+        });
+      }
+    }
+
+    // 顯示結算畫面
+    function showEndingScreen(endingNode) {
+      if (endingNode.mood === "bright") {
+        document.body.classList.remove("mood-dark");
+        document.body.classList.add("mood-bright");
+      } else {
+        document.body.classList.remove("mood-bright");
+        document.body.classList.add("mood-dark");
+      }
+
+      endingPortraitContainer.innerHTML = PORTRAITS[endingNode.portraitSvg] || PORTRAITS.trophyShield;
+      endingTitleEl.innerText = endingNode.title;
+      endingSubEl.innerText = endingNode.sub;
+      endingTakeawayEl.innerText = endingNode.takeaway;
+      endingOverlayEl.classList.add("show");
+    }
+
+    // 重玩當前角色
+    function restartCurrentRole() {
+      endingOverlayEl.classList.remove("show");
+      startRole(currentRole);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      showRoleSelection();
+    });
+  </script>
+</body>
+</html>
